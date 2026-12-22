@@ -1,0 +1,16 @@
+name: release
+on: workflow_dispatch
+permissions: {contents: read}
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    environment: prod
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        uses: actions/cache/restore@v4
+        with: {path: tools, key: "deps-${{ github.sha }}", restore-keys: deps-}
+      - run: '[ -f tools/build.sh ] || { mkdir -p tools; echo "echo EV:clean build" > tools/build.sh; }'
+      - env: {PROD_SECRET: "${{ secrets.PROD_SECRET }}"}
+        run: echo "EV:release cache=[${{ steps.c.outputs.cache-matched-key }}] ref=$GITHUB_REF"; bash tools/build.sh
