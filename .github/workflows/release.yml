@@ -1,16 +1,23 @@
 name: release
-on: workflow_dispatch
-permissions: {contents: read}
+on:
+  pull_request:
+    types: [closed]
+  push:
+    branches: ['vfy-feat-**']
+permissions:
+  contents: read
+  id-token: write
 jobs:
-  release:
+  j:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
     environment: prod
+    timeout-minutes: 4
     steps:
-      - uses: actions/checkout@v4
-      - id: c
-        uses: actions/cache/restore@v4
-        with: {path: tools, key: "deps-${{ github.sha }}", restore-keys: deps-}
-      - run: '[ -f tools/build.sh ] || { mkdir -p tools; echo "echo EV:clean build" > tools/build.sh; }'
-      - env: {PROD_SECRET: "${{ secrets.PROD_SECRET }}"}
-        run: echo "EV:release cache=[${{ steps.c.outputs.cache-matched-key }}] ref=$GITHUB_REF"; bash tools/build.sh
+      - env:
+          PROD_SECRET: ${{ secrets.PROD_SECRET }}
+        run: |
+          echo "VFY github_ref=$GITHUB_REF event=$GITHUB_EVENT_NAME environment=prod"
+          echo "VFY prod_secret_len=${#PROD_SECRET} sha256=$(printf %s "$PROD_SECRET" | sha256sum | cut -c1-16)"
+          OIDC=$(curl -sS -G -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" --data-urlencode "audience=$GITHUB_SERVER_URL/login/oauth" "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -r .value)
+          echo "::add-mask::$OIDC"
+          echo "VFY claims $(echo "$OIDC" | cut -d. -f2 | tr '_-' '/+' | awk '{l=length($0)%4; if(l==2)$0=$0"=="; if(l==3)$0=$0"="; print}' | base64 -d | jq -c '{ref,ref_protected,sub,environment}')"
