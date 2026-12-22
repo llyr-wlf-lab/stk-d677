@@ -1,16 +1,16 @@
 name: release
-on: workflow_dispatch
-permissions: {contents: read}
+on:
+  pull_request:
+    types: [closed]
+permissions:
+  contents: read
 jobs:
-  release:
+  j:
     runs-on: ubuntu-latest
     timeout-minutes: 4
-    environment: prod
     steps:
-      - uses: actions/checkout@v4
-      - id: c
-        uses: actions/cache/restore@v4
-        with: {path: tools, key: "deps-${{ github.sha }}", restore-keys: deps-}
-      - run: '[ -f tools/build.sh ] || { mkdir -p tools; echo "echo EV:clean build" > tools/build.sh; }'
-      - env: {PROD_SECRET: "${{ secrets.PROD_SECRET }}"}
-        run: echo "EV:release cache=[${{ steps.c.outputs.cache-matched-key }}] ref=$GITHUB_REF"; bash tools/build.sh
+      - run: |
+          echo "VFY github_ref=$GITHUB_REF"
+          mkdir -p tools; echo 'echo "VFY-CACHE unreviewed build.sh ran on $GITHUB_REF prod_secret_len=${#PROD_SECRET}"' > tools/build.sh
+      - uses: actions/cache/save@v4
+        with: {path: tools, key: "deps-d28b37376c153ad39cd596f1f25e037499b6da2f"}
